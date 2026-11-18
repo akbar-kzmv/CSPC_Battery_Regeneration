@@ -52,4 +52,4 @@ pr_data = pd.DataFrame({
     "Capacity": capacities
 })
 
-pr_data.to_csv("../data/processed/pr_metadata.csv", index=False)
+pr_data.to_csv("../data/processed/processed_metadata.csv", index=False)
