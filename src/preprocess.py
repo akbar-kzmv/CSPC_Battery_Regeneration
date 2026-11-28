@@ -19,7 +19,7 @@ def calculate_end_times(start_times, duration):
 
 def select_csv(data, duration, i):
     filename = data["filename"].iloc[i]
-    test_data = pd.read_csv(f"../data/raw/data/{filename}")
+    test_data = pd.read_csv(f"data/raw/data/{filename}")
     
     if (data["type"].iloc[i] != "impedance"):
         duration.append(test_data["Time"].iloc[-1])
@@ -57,13 +57,17 @@ if __name__ == "__main__": #Added to execute this code ONLY IF THE FILE IS RUN d
 
     end_times = calculate_end_times(start_times, duration)
 
+    #Filename
+    filenames = data["filename"]
+
     #Creating new processed CSV file
     pr_data = pd.DataFrame({
         "Battery": batteries,
         "Type": types,
         "Start": start_times,
         "End": end_times,
-        "Capacity": capacities
+        "Capacity": capacities,
+        "Filename": filenames
     })
 
     pr_data.to_csv("../data/processed/processed_metadata.csv", index=False)
