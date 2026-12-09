@@ -5,15 +5,20 @@ from scipy.stats import mannwhitneyu
 #Statistics
 data = pd.read_csv("../data/processed/rest_analysis.csv")
 
+print("First statistics: ")
+
 discharge_num = len(data[data["Type"] == "discharge"])
+print(f"Number of discharge processes: {discharge_num}")
 
 capacities_num = data["Capacity(Ah)"].count()
 
 capacity_change_num = capacities_num - 1
 
 positive_regeneration_num = (data["Regeneration"] == "Yes").sum()
+print(f"Number of positive regenerations: {positive_regeneration_num}")
 
 regeneration_percentage = (positive_regeneration_num * 100) / capacity_change_num 
+print(f"Regeneration percentage: {regeneration_percentage: .2f}%")
 
 rest_durations_num = len(data["Rest time"])
 valid_rest_num = data["Rest time"].count()
@@ -24,7 +29,7 @@ missing_rest_num = rest_durations_num - valid_rest_num
 positive_capacity_change = data[data["ΔQ"] > 0] #Positive Capacity Change (PCC)
 capacity_change = data["ΔQ"].dropna() #Drop missing values
 
-print("Analysis of positive capacity changes: ")
+print("\nAnalysis of positive capacity changes: ")
 pcc_mean = positive_capacity_change["ΔQ"].mean() #Average positive capacity increase
 print(f"Average positive capacity increase: {pcc_mean:.6f}")
 pcc_median = positive_capacity_change["ΔQ"].median() #Middle value of all capacity increases
@@ -116,7 +121,7 @@ discharge_rest_minutes = pd.to_numeric(
     errors="raise"
 )
 
-rest_minutes_cleaned = []
+rest_minutes_cleaned = [] #ONLY REST TIMES OF DISCHARGE PROCESSES with VALID ΔQ
 capacity_changes_cleaned = []
 
 for i in range(len(discharge_rest_minutes)):
@@ -127,14 +132,21 @@ for i in range(len(discharge_rest_minutes)):
         rest_minutes_cleaned.append(rest)
         capacity_changes_cleaned.append(change)
 
-plt.figure(figsize=(10, 6))
-plt.scatter(rest_minutes_cleaned, capacity_changes_cleaned)
+fig, axes = plt.subplots(1, 2, figsize=(14, 5))
 
-plt.xlabel("Rest duration (min)")
-plt.ylabel("Capacity change ΔQ (Ah)")
-plt.title("Rest Duration vs Capacity Change")
+axes[0].scatter(rest_minutes_cleaned, capacity_changes_cleaned)
+axes[0].set_xlabel("Rest duration (min)")
+axes[0].set_ylabel("Capacity change ΔQ (Ah)")
+axes[0].set_title("Full Range")
+axes[0].grid(True)
 
-plt.grid(True)
+axes[1].scatter(rest_minutes_cleaned, capacity_changes_cleaned)
+axes[1].set_xlim(0, 10)
+axes[1].set_xlabel("Rest duration (min)")
+axes[1].set_ylabel("Capacity change ΔQ (Ah)")
+axes[1].set_title("Zoomed -> (0–10 min)")
+axes[1].grid(True)
+
 plt.tight_layout()
 plt.savefig("../results/figures/rest_vs_capacity.png")
 plt.show()
@@ -188,4 +200,55 @@ statistic, p_value = mannwhitneyu(
 )
 
 print("p-value:", p_value)
-print("Conclusion: p-value is less than 0.05 -> so we reject H0, meaning that regeneration events HAVE effect to rest durations")
+print("Conclusion: p-value is less than 0.05 -> so we reject H0, meaning that rest durations HAVE effect to regeneration events")
+
+#Regeneration rate
+intervals = [1, 1.5, 2, 5, 10, float("inf")]
+
+groups = pd.cut(rest_minutes_cleaned, bins=intervals)
+
+regeneration = pd.Series(capacity_changes_cleaned) > 0
+regeneration_rate = regeneration.groupby(groups, observed=True).mean() * 100
+
+counts = groups.value_counts().sort_index() #Cpunts values and sorted them ACCORDING to intervals
+
+fig, axes = plt.subplots(1, 2, figsize=(14, 5))
+
+axes[0].bar(counts.index.astype(str), counts.values)
+axes[0].set_xlabel("Rest duration intervals (min)")
+axes[0].set_ylabel("Number of observations")
+axes[0].set_title("Rest Duration Distribution")
+
+axes[1].bar(regeneration_rate.index.astype(str), regeneration_rate.values)
+axes[1].set_xlabel("Rest duration intervals (min)")
+axes[1].set_ylabel("Regeneration rate %")
+axes[1].set_title("Regeneration Rate by Rest Duration")
+
+plt.tight_layout()
+plt.savefig("../results/figures/regeneration_rate.png")
+plt.show()
+
+#Battery-specific regeneration analysis
+
+battery_data = discharge_processes.dropna(subset=["ΔQ"]).copy()
+
+battery_data["Regeneration"] = battery_data["ΔQ"] > 0
+
+battery_regeneration_rate = battery_data.groupby("Battery")["Regeneration"].mean() * 100
+
+print("-----")
+print("Regeneration rate for each battery:")
+print(battery_regeneration_rate)
+
+plt.figure(figsize=(9, 5))
+
+plt.bar(battery_regeneration_rate.index, battery_regeneration_rate.values)
+
+plt.xlabel("Battery")
+plt.ylabel("Regeneration rate (%)")
+plt.title("Regeneration Rate by Battery")
+
+plt.xticks(rotation=90)
+plt.tight_layout()
+plt.savefig("../results/figures/battery_regeneration_rate.png")
+plt.show()
