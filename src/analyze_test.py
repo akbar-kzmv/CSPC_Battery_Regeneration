@@ -9,11 +9,10 @@ batteries = data["Battery"]
 processes = data["Type"]
 
 #Previous process end
-process_end = data["End"]
-process_end = process_end.iloc[:-1]
+process_end = data.groupby("Battery")["End"].shift(1)
 
 #Next process start
-next_process_start = data["Start"].shift(-1)
+next_process_start = data["Start"]
 
 #Rest times
 rest_times = pd.to_datetime(next_process_start) - pd.to_datetime(process_end)
@@ -35,21 +34,33 @@ capacities = capacities.replace("[]", float("nan"))
 capacities = pd.to_numeric(capacities, errors="raise") #Raise error if values cannot be converted to float
 
 #Capacity changes
-capacity_changes = [None]
+capacity_changes = []
 
 #Regeneration
-regenerations = [None]
+regenerations = []
 
-prev_capacity = pd.to_numeric(discharge_processes["Capacity"].iloc[0], errors="raise") #Stores the value of previous capacity
-for i in range(1, len(capacities)):
+prev_capacity = None #Stores the value of previous capacity
+prev_battery = None #Stores the value of previous battery (to prevent mixing from different experiments)
+
+for i in range(len(capacities)):
     if pd.isna(capacities.iloc[i]):
         capacity_changes.append(None)
         regenerations.append(None)
+
+    elif batteries.iloc[i] != prev_battery or pd.isna(prev_capacity):
+        capacity_changes.append(None)
+        regenerations.append(None)
+
+        prev_capacity = capacities.iloc[i]
+        prev_battery = batteries.iloc[i]
+
     else:
         capacity_diff = capacities.iloc[i] - prev_capacity
         prev_capacity = capacities.iloc[i]
+
         capacity_changes.append(capacity_diff)
-        if (capacity_diff > 0):
+
+        if capacity_diff > 0:
             regenerations.append("Yes")
         else:
             regenerations.append("No")
