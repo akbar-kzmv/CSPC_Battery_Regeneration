@@ -8,27 +8,20 @@ data = pd.read_csv("../data/processed/rest_analysis.csv")
 #Discharge processes
 discharge_processes = data[data["Type"] == "discharge"].copy()
 
-#Capacity
-discharge_processes["Capacity(Ah)"] = pd.to_numeric(discharge_processes["Capacity(Ah)"])
-
 #Copying non-zero values (they might indicate experimental error)
-discharge_processes = discharge_processes[discharge_processes["Capacity(Ah)"] > 0].copy()
+discharge_processes = discharge_processes[discharge_processes["Capacity(Ah)"] > 0]
 
 #Rest durations
 discharge_processes["Rest time"] = pd.to_numeric(discharge_processes["Rest time"].str.replace(" min", ""))
 
-#Sorting the processes
+#Start time of next process
 discharge_processes["Next test start"] = pd.to_datetime(discharge_processes["Next test start"])
 
-discharge_processes = discharge_processes.sort_values(["Battery", "Next test start"])
-
-#Previous discharge capacity
+#Previous discharge capacity (creating new column)
 discharge_processes["Previous capacity"] = discharge_processes.groupby("Battery")["Capacity(Ah)"].shift(1)
 
-#Removing missing values
-prediction_data = discharge_processes.dropna(subset=["Capacity(Ah)", "Previous capacity", "Rest time"]).copy()
-
-print("Number of valid observations:", len(prediction_data))
+#Removing missing values and creating new DataFrame
+prediction_data = discharge_processes.dropna(subset=["Capacity(Ah)", "Previous capacity", "Rest time"])
 
 #Training and testing data
 train_parts = []
@@ -43,6 +36,7 @@ for battery, battery_data in prediction_data.groupby("Battery"):
 train_data = pd.concat(train_parts)
 test_data = pd.concat(test_parts)
 
+print("Number of valid observations:", len(prediction_data))
 print("Training observations:", len(train_data))
 print("Testing observations:", len(test_data))
 
