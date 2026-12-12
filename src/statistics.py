@@ -1,6 +1,6 @@
 import pandas as pd
 import matplotlib.pyplot as plt
-from scipy.stats import mannwhitneyu
+from scipy.stats import mannwhitneyu, shapiro
 
 #Statistics
 data = pd.read_csv("../data/processed/rest_analysis.csv")
@@ -12,7 +12,7 @@ print(f"Number of discharge processes: {discharge_num}")
 
 capacities_num = data["Capacity(Ah)"].count()
 
-capacity_change_num = capacities_num - 1
+capacity_change_num = data["ΔQ"].count()
 
 positive_regeneration_num = (data["Regeneration"] == "Yes").sum()
 print(f"Number of positive regenerations: {positive_regeneration_num}")
@@ -76,8 +76,7 @@ plt.show()
 
 #Rest durations analysis
 rest_minutes = pd.to_numeric(
-    data["Rest time"].str.replace(" min", "", regex=False),
-    errors="raise"
+    data["Rest time"].str.replace(" min", ""),
 ) #Converting back to float numbers
 
 rest_minutes = rest_minutes.dropna() #Rest Minutes (RM)
@@ -93,8 +92,10 @@ rm_min = rest_minutes.min() #The smallest capacity increase
 print(f"The smallest rest duration: {rm_min:.6f}")
 rm_std = rest_minutes.std() #Variability of capacity increase (how are they spread)
 print(f"Variability of rest durations (how are they spread): {rm_std:.6f}")
-rm_qnt = rest_minutes.quantile() #50% of middle observations
-print(f"50% of middle observations: {rm_qnt:.6f}")
+rm_qnt25 = rest_minutes.quantile(0.25)
+print("25th percentile:", rm_qnt25)
+rm_qnt75 = rest_minutes.quantile(0.75)
+print("75th percentile:", rm_qnt75)
 
 fig, axes = plt.subplots(1, 2, figsize=(12, 4))
 
@@ -116,10 +117,7 @@ plt.show()
 #Relationship between Rest Durations and Capacity Regenerations
 discharge_processes = data[data["Type"] == "discharge"]
 
-discharge_rest_minutes = pd.to_numeric(
-    discharge_processes["Rest time"].str.replace(" min", "", regex=False),
-    errors="raise"
-)
+discharge_rest_minutes = pd.to_numeric(discharge_processes["Rest time"].str.replace(" min", ""))
 
 rest_minutes_cleaned = [] #ONLY REST TIMES OF DISCHARGE PROCESSES with VALID ΔQ
 capacity_changes_cleaned = []
@@ -155,7 +153,6 @@ plt.show()
 regeneration_rest = data[data["ΔQ"] > 0]["Rest time"]
 regeneration_rest = pd.to_numeric(
     regeneration_rest.str.replace(" min", "", regex=False),
-    errors="raise"
 )
 
 nonregeneration_rest = data[data["ΔQ"] <= 0]["Rest time"]
@@ -187,6 +184,19 @@ plt.tight_layout()
 plt.savefig("../results/figures/rest_comparison.png")
 plt.show()
 
+#Shapiro test
+
+#H0 - Follow Normal distribution
+#H1 - Do not follow Normal distribution
+print("-----")
+print("Shapiro-Wilk Test:")
+
+stat1, p1 = shapiro(regeneration_rest.dropna())
+stat2, p2 = shapiro(nonregeneration_rest.dropna())
+
+print("Regeneration p-value (Shapiro-Wilk test):", p1)
+print("Non-regeneration p-value (Shapiro-Wilk test):", p2) 
+
 #Mann-Whithey U Test
 
 #H0 - Regeneration and Non-regeneration have the same rest duration distribution (No effect)
@@ -195,8 +205,7 @@ print("-----")
 print("Mann-Whitney U Test: ")
 statistic, p_value = mannwhitneyu(
     regeneration_rest.dropna(),
-    nonregeneration_rest.dropna(),
-    alternative="two-sided"
+    nonregeneration_rest.dropna()
 )
 
 print("p-value:", p_value)

@@ -20,7 +20,7 @@ rest_minutes = rest_times.dt.total_seconds() / 60 #Converting seconds to hours f
 formatted_minutes = []
 
 for value in rest_minutes:
-    if pd.notna(value):
+    if not pd.isna(value):
         formatted_minutes.append(f"{value:g} min")
     else:
         formatted_minutes.append("")
@@ -43,7 +43,7 @@ prev_capacity = None #Stores the value of previous capacity
 prev_battery = None #Stores the value of previous battery (to prevent mixing from different experiments)
 
 for i in range(len(capacities)):
-    if pd.isna(capacities.iloc[i]):
+    if pd.isna(capacities.iloc[i]) or capacities.iloc[i] == 0:
         capacity_changes.append(None)
         regenerations.append(None)
 
