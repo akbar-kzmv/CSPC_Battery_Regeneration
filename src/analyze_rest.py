@@ -16,7 +16,7 @@ next_process_start = data["Start"]
 
 #Rest times
 rest_times = pd.to_datetime(next_process_start) - pd.to_datetime(process_end)
-rest_minutes = rest_times.dt.total_seconds() / 60 #Converting seconds to hours for displaying
+rest_minutes = rest_times.dt.total_seconds() / 60 #Converting seconds to minutes for displaying
 formatted_minutes = []
 
 for value in rest_minutes:

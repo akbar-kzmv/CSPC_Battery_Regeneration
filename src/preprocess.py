@@ -3,7 +3,7 @@ import pandas as pd
 #PART I: Functions
 def convert_to_time(date):
     parts = date.strip("[]").split()
-
+#2026. 5. 6. 16.   45.
     time = pd.Timestamp(
         year = int(float(parts[0])),
         month = int(float(parts[1])),
@@ -28,7 +28,7 @@ def select_csv(data, duration, i):
 
 #PART II: Working with data
 if __name__ == "__main__": #Added to execute this code ONLY IF THE FILE IS RUN directly.
-    data = pd.read_csv("../data/raw/metadata.csv")
+    data = pd.read_csv("data/raw/metadata.csv")
 
     #Battery ids
     batteries = data["battery_id"]
@@ -70,4 +70,4 @@ if __name__ == "__main__": #Added to execute this code ONLY IF THE FILE IS RUN d
         "Filename": filenames
     })
 
-    pr_data.to_csv("../data/processed/processed_metadata.csv", index=False)
+    pr_data.to_csv("data/processed/processed_metadata.csv", index=False)
